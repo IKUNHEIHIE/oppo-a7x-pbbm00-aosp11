@@ -16,17 +16,17 @@
 
 1. 安装 [64 位 Python 3.11 或更新版本](https://www.python.org/downloads/)，Windows 安装时启用 PATH。无需 pip、WSL 或 Android 源码。
 2. 从 [Google Platform-Tools 下载页](https://developer.android.com/tools/releases/platform-tools) 获取 Windows ZIP。解压得到含 `fastboot.exe` 和 `adb.exe` 的 `platform-tools` 文件夹。保留同目录 DLL。驱动异常时参考 [Android OEM USB 驱动说明](https://developer.android.com/studio/run/oem-usb)。
-3. 下载 [v1.0.0 Release](https://github.com/IKUNHEIHIE/oppo-a7x-pbbm00-aosp11/releases/tag/v1.0.0) 中的 `A7x-PBBM00-v1.0.0.zip` 和 `SHA256SUMS.txt`，在下载目录打开 PowerShell。
+3. 下载 [v1.0.1 Release](https://github.com/IKUNHEIHIE/oppo-a7x-pbbm00-aosp11/releases/tag/v1.0.1) 中的 `A7x-PBBM00-v1.0.1.zip` 和 `SHA256SUMS.txt`，在下载目录打开 PowerShell。
 
 ```powershell
-Get-FileHash .\A7x-PBBM00-v1.0.0.zip -Algorithm SHA256
+Get-FileHash .\A7x-PBBM00-v1.0.1.zip -Algorithm SHA256
 Get-Content .\SHA256SUMS.txt
 ```
 
-逐字符对比 ZIP 对应的 SHA-256，忽略大小写。校验不符就停止。解压后把 `platform-tools` 文件夹放在 `prepare.py` 旁边，目录应当像这样。
+逐字符对比 `A7x-PBBM00-v1.0.1.zip` 对应行的 SHA-256，忽略大小写。`patches.zip` 是上游源码补丁，安装时用不到。校验不符就停止。解压工具包后把 `platform-tools` 文件夹放在 `prepare.py` 旁边，目录应当像这样。
 
 ```text
-A7x-PBBM00-v1.0.0/
+A7x-PBBM00-v1.0.1/
   prepare.py
   flash.py
   assets/
@@ -47,13 +47,18 @@ python --version
 python .\prepare.py --download
 ```
 
-最后一条从 PHH 的 v300.l Release 下载约 465 MiB 的原包。工具只在电脑上校验、解压和应用补丁，临时原包随任务结束清理。若连接不稳定，手动下载[原包](https://github.com/phhusson/treble_experimentations/releases/download/v300.l/system-roar-arm64-ab-vanilla.img.xz) 放到工具目录，不要解压，改用以下命令。
+最后一条优先从 PHH 的 v300.l Release 下载约 465 MiB 的原包。上游不可用、下载中断或校验失败时，工具丢弃该文件，再从本仓库下载一次，重新检查长度和 SHA-256。两处都失败时停止，不生成可刷文件。整个过程只在电脑上进行，临时原包随任务结束清理。
+
+**只使用本仓库备份**时，将最后一条命令替换为 `python .\prepare.py --mirror`。此选项从 v1.0.1 开始提供。
+
+**完全离线制作**时，提前下载[本仓库原包备份](https://github.com/IKUNHEIHIE/oppo-a7x-pbbm00-aosp11/releases/download/v1.0.1/system-roar-arm64-ab-vanilla.img.xz)或 [PHH 原始文件](https://github.com/phhusson/treble_experimentations/releases/download/v300.l/system-roar-arm64-ab-vanilla.img.xz)。保留完整文件名，放到 `prepare.py` 旁边，不要解压。确认已安装 Python，已准备好 Platform-Tools。用以下两条命令替代 `--download`，第一条输出应与 `SHA256SUMS.txt` 中原包对应行一致。此方法也适用于旧版 v1.0.0 工具包。
 
 ```powershell
+Get-FileHash .\system-roar-arm64-ab-vanilla.img.xz -Algorithm SHA256
 python .\prepare.py --source .\system-roar-arm64-ab-vanilla.img.xz
 ```
 
-两种方法任选一种。已有正确输出时工具只复核，不覆盖文件。接着运行离线检查。
+上述三种方法任选一种。已有正确输出时工具只复核，不覆盖文件。`--source` 不发起网络请求，本地原包有误时停止，也不会改写原包。接着运行离线检查。
 
 ```powershell
 python .\prepare.py --verify

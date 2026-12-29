@@ -2,9 +2,12 @@
 # Copyright (C) IKUNHEIHIE and contributors
 """Only simulated devices are used. No calls to real fastboot are allowed."""
 import contextlib
+import hashlib
 import io
+from pathlib import Path
 import struct
 import subprocess
+import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
@@ -99,6 +102,62 @@ class GuardTests(unittest.TestCase):
         self.assertEqual(self.calls, [("flash", "system", str(prepare.SYSTEM)),
                                      ("erase", "userdata"),
                                      ("flash", "userdata", str(prepare.DATA))])
+
+
+class DownloadTests(unittest.TestCase):
+    def setUp(self):
+        self.stack = contextlib.ExitStack()
+        self.addCleanup(self.stack.close)
+        self.stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
+        self.work = Path(self.stack.enter_context(tempfile.TemporaryDirectory()))
+        self.archive = self.work / prepare.NAME
+        self.content = b"valid"
+        identity = (len(self.content), hashlib.sha256(self.content).hexdigest())
+        self.stack.enter_context(patch("prepare.ARCHIVE_ID", identity))
+        self.http = self.stack.enter_context(patch("prepare.urllib.request.urlopen"))
+
+    def reply(self, data, https=True):
+        response = io.BytesIO(data)
+        response.geturl = Mock(return_value="https://example.org/" if https else "http://example.org/")
+        return response
+
+    def test_upstream_success(self):
+        self.http.return_value = self.reply(self.content)
+        prepare.download(self.archive)
+        self.http.assert_called_once_with(prepare.URL, timeout=90)
+        self.assertEqual(self.archive.read_bytes(), self.content)
+
+    def test_switches_only_to_verified_backup(self):
+        for first in (TimeoutError(), self.reply(b"bad"), self.reply(b"wrong"),
+                      self.reply(b"too long"), self.reply(self.content, https=False)):
+            with self.subTest(first=first):
+                self.http.reset_mock()
+                self.http.side_effect = [first, self.reply(self.content)]
+                prepare.download(self.archive)
+                self.assertEqual([c.args[0] for c in self.http.call_args_list],
+                                 [prepare.URL, prepare.MIRROR])
+                self.assertEqual(self.archive.read_bytes(), self.content)
+                self.archive.unlink()
+                self.assertEqual(list(self.work.iterdir()), [])
+
+    def test_direct_mirror(self):
+        self.http.return_value = self.reply(self.content)
+        prepare.download(self.archive, mirror_only=True)
+        self.http.assert_called_once_with(prepare.MIRROR, timeout=90)
+        self.assertEqual(self.archive.read_bytes(), self.content)
+
+    def test_both_invalid_leave_no_file(self):
+        self.http.side_effect = [OSError(), self.reply(b"wrong")]
+        with self.assertRaises(OSError):
+            prepare.download(self.archive)
+        self.assertEqual(list(self.work.iterdir()), [])
+
+    def test_local_input_is_never_replaced(self):
+        self.archive.write_bytes(b"local")
+        with self.assertRaises(FileExistsError):
+            prepare.download(self.archive)
+        self.http.assert_not_called()
+        self.assertEqual(self.archive.read_bytes(), b"local")
 
 
 class DeltaTests(unittest.TestCase):

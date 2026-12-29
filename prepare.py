@@ -3,6 +3,7 @@
 """Reconstruct a single pinned public GSI locally. Does not contact a phone."""
 import argparse
 import hashlib
+from http.client import HTTPException
 import lzma
 import mmap
 import os
@@ -20,6 +21,7 @@ OUT = ROOT / "out"
 SYSTEM = OUT / "pbbm00-system.img"
 NAME = "system-roar-arm64-ab-vanilla.img.xz"
 URL = "https://github.com/phhusson/treble_experimentations/releases/download/v300.l/" + NAME
+MIRROR = "https://github.com/IKUNHEIHIE/oppo-a7x-pbbm00-aosp11/releases/download/v1.0.1/" + NAME
 ARCHIVE_ID = (487760608, "6d6b0e0202f8252ac74eadf2fc3c3bdce66ec484471b3140e2c99c69ceb197f4")
 SOURCE_ID = (1569591708, "35e444e02ff8e0b84dcb1ff1974a8ddd0bad79d69afb2cd47543d7e7028581d4")
 PATCH_ID = (92652, "6679d789a6cfa36921475909785576e733c201fa3fdef870c2089c1dc299e53f")
@@ -76,9 +78,9 @@ def apply_delta(original, plan, output, expected_size):
         raise ValueError("输出长度不符")
 
 
-def download(path):
-    print(f"下载 PHH v300.l，约 465 MiB\n{URL}", flush=True)
-    with urllib.request.urlopen(URL, timeout=90) as response, path.open("xb") as dst:
+def fetch(url, path):
+    print(f"下载 PHH v300.l，约 465 MiB\n{url}", flush=True)
+    with urllib.request.urlopen(url, timeout=90) as response, path.open("xb") as dst:
         if not response.geturl().startswith("https://"):
             raise ValueError("下载重定向到非 HTTPS 地址")
         total = 0
@@ -91,7 +93,26 @@ def download(path):
                 print(f"{total >> 20} MiB", flush=True)
 
 
-def prepare(archive):
+def download(path, mirror_only=False):
+    """Never reuse a partial or unverified file from either origin."""
+    if os.path.lexists(path):
+        raise FileExistsError(path)
+    for url in ((MIRROR,) if mirror_only else (URL, MIRROR)):
+        with tempfile.TemporaryDirectory(dir=path.parent) as stage:
+            candidate = Path(stage) / NAME
+            try:
+                fetch(url, candidate)
+                check(candidate, ARCHIVE_ID)
+            except (OSError, HTTPException, ValueError) as error:
+                if url == MIRROR:
+                    raise OSError(f"备份下载或校验失败，请按教程使用 --source。{error}") from error
+                print(f"上游下载或校验失败，丢弃本次文件并尝试仓库备份。{error}", flush=True)
+                continue
+            candidate.rename(path)
+            return
+
+
+def prepare(archive, mirror_only=False):
     check(PATCH, PATCH_ID)
     check_image(DATA, DATA_ID, 0x1b8abfbe00 // 4096)
     if SYSTEM.exists():
@@ -105,8 +126,9 @@ def prepare(archive):
         work = Path(work)
         if archive is None:
             archive = work / NAME
-            download(archive)
-        check(archive, ARCHIVE_ID)
+            download(archive, mirror_only)
+        else:
+            check(archive, ARCHIVE_ID)
         source = work / "source.img"
         print("正在解压原包，请稍候…", flush=True)
         with lzma.open(archive) as src, source.open("xb") as dest:
@@ -130,7 +152,8 @@ def prepare(archive):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group(required=True)
-    group.add_argument("--download", action="store_true", help="从 PHH GitHub 下载指定原包")
+    group.add_argument("--download", action="store_true", help="优先从 PHH 下载，失败时尝试本仓库备份")
+    group.add_argument("--mirror", action="store_true", help="直接从本仓库 v1.0.1 Release 下载原包")
     group.add_argument("--source", type=Path, help="使用已下载的原版 .img.xz")
     group.add_argument("--verify", action="store_true", help="只检查已生成的两份镜像")
     args = parser.parse_args()
@@ -138,6 +161,6 @@ if __name__ == "__main__":
         if args.verify:
             verify()
         else:
-            prepare(args.source)
+            prepare(args.source, mirror_only=args.mirror)
     except (ValueError, OSError, EOFError, lzma.LZMAError) as error:
         sys.exit(f"停止。{error}")

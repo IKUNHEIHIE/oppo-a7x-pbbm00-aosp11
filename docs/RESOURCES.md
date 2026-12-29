@@ -2,13 +2,17 @@
 
 [返回首页](../README.md) · [刷机流程](INSTALL.md) · [故障分析](DIAGNOSIS.md)
 
-## v1.0.0 的输入与输出
+## v1.0.1 的输入与输出
+
+本版将 PHH v300.l 的三个上游文件原样存入 [GitHub Releases](https://github.com/IKUNHEIHIE/oppo-a7x-pbbm00-aosp11/releases/tag/v1.0.1)。工具包、原包及两份参考资料的发布校验值见 [SHA256SUMS.txt](https://github.com/IKUNHEIHIE/oppo-a7x-pbbm00-aosp11/releases/download/v1.0.1/SHA256SUMS.txt)。**从预编译 GSI 复现只需工具包和原包**。`manifest.xml` 与 `patches.zip` 供源码审阅，不能直接交给 fastboot 或 Recovery。
 
 | 资源 | 大小（字节） | 获取方式 |
 | --- | ---: | --- |
-| PHH `system-roar-arm64-ab-vanilla.img.xz` | 487,760,608 | [v300.l 发布页](https://github.com/phhusson/treble_experimentations/releases/tag/v300.l) · [指定文件直链](https://github.com/phhusson/treble_experimentations/releases/download/v300.l/system-roar-arm64-ab-vanilla.img.xz) |
+| PHH `system-roar-arm64-ab-vanilla.img.xz` | 487,760,608 | [本仓库备份](https://github.com/IKUNHEIHIE/oppo-a7x-pbbm00-aosp11/releases/download/v1.0.1/system-roar-arm64-ab-vanilla.img.xz) · [上游直链](https://github.com/phhusson/treble_experimentations/releases/download/v300.l/system-roar-arm64-ab-vanilla.img.xz) |
+| `manifest.xml` | 184,819 | [源码版本清单](https://github.com/IKUNHEIHIE/oppo-a7x-pbbm00-aosp11/releases/download/v1.0.1/manifest.xml) · [上游](https://github.com/phhusson/treble_experimentations/releases/download/v300.l/manifest.xml) |
+| `patches.zip` | 142,143 | [PHH 源码补丁](https://github.com/IKUNHEIHIE/oppo-a7x-pbbm00-aosp11/releases/download/v1.0.1/patches.zip) · [上游](https://github.com/phhusson/treble_experimentations/releases/download/v300.l/patches.zip) |
 | 解压后的 PHH 稀疏系统镜像 | 1,569,591,708 | `prepare.py` 临时解压生成 |
-| `assets/pbbm00.delta.xz` | 92,652 | 随 [v1.0.0 工具包](https://github.com/IKUNHEIHIE/oppo-a7x-pbbm00-aosp11/releases/tag/v1.0.0) 提供，须与指定原包一起使用 |
+| `assets/pbbm00.delta.xz` | 92,652 | 随 [v1.0.1 工具包](https://github.com/IKUNHEIHIE/oppo-a7x-pbbm00-aosp11/releases/tag/v1.0.1) 提供，须与指定原包一起使用 |
 | `assets/userdata-blank.img` | 541,292 | 本次真机初始化使用的电脑生成空白 ext4 稀疏镜像。仅适用与样机大小一致的 userdata |
 | `out/pbbm00-system.img` | 2,282,325,564 | `prepare.py` 在本地还原的公开版 system。展开后 2,560 MiB |
 | Android SDK Platform-Tools | 随版本变化 | [Google 下载页](https://developer.android.com/tools/releases/platform-tools) · [ADB 文档](https://developer.android.com/tools/adb) |
@@ -18,11 +22,19 @@ SHA-256 的输入是表中对应的文件本身，按以下文件名识别。原
 
 ```text
 6d6b0e0202f8252ac74eadf2fc3c3bdce66ec484471b3140e2c99c69ceb197f4  system-roar-arm64-ab-vanilla.img.xz
+518c68ddb502058eaa8a33da4e64c61c998cd395be337bff9efd808ef53a3a19  manifest.xml
+3ba52a5c39a8155214ba0ad93ae76790abf63e05266107ecc64fa7a61041570a  patches.zip
 35e444e02ff8e0b84dcb1ff1974a8ddd0bad79d69afb2cd47543d7e7028581d4  system-roar-arm64-ab-vanilla.img
 6679d789a6cfa36921475909785576e733c201fa3fdef870c2089c1dc299e53f  assets/pbbm00.delta.xz
 5bdb124a5d05edbeaf6a70daf9198cbbb7a7468ccbd392eee1e87bb92677f0b5  assets/userdata-blank.img
 814a89d19d40e7c28dcc1359aed5ec405a1add66ec87fc28694ac63d1cd72412  out/pbbm00-system.img
 ```
+
+## 备份来源与适用范围
+
+源自 [phhusson/treble_experimentations 的 v300.l 发布页](https://github.com/phhusson/treble_experimentations/releases/tag/v300.l)，发布于 2021-01-06。上游标签指向 [4a95e7a8](https://github.com/phhusson/treble_experimentations/tree/4a95e7a81499a39bc58844edfa54d94e5c5f42d9)，对应的 [构建脚本](https://github.com/phhusson/treble_experimentations/blob/4a95e7a81499a39bc58844edfa54d94e5c5f42d9/build.sh) 选择了 AOSP `android-11.0.0_r27`。备份的清单记录了 796 个源码项目及其版本。源码项目仍在原托管位置，备份不含整个 Android 源码树。
+
+如需长期存档，保存本页列出的三份上游文件、工具包 ZIP 和校验文件。只有 PHH 的 ARM64 AB Vanilla 这份压缩包能通过脚本校验。不要使用名字相近的 VNDKLite 或 GApps 版本。断网时用[本地原包流程](INSTALL.md)即可复现 v1.0.0 与 v1.0.1 的同一系统输出。未安装相应工具的电脑还需提前从官方渠道准备 Python 和 Platform-Tools。
 
 ## 为什么采用补丁
 
@@ -62,4 +74,4 @@ python3 -m unittest discover -s tests -v
 
 [AOSP 关于 GSI 与旧版 Keymaster 的说明](https://source.android.com/docs/core/tests/vts/gsi) · [AOSP VINTF 对象](https://source.android.com/docs/core/architecture/vintf/objects) · [e2fsprogs](https://github.com/tytso/e2fsprogs) · [Android sparse 文件格式](https://android.googlesource.com/platform/system/core/+/master/libsparse/sparse_format.h)
 
-仓库没有打包 OPPO 固件、Bootloader、厂商库、来自手机的个人分区备份、原始诊断日志、完整第三方 GSI 或预授权调试镜像。上游下载若不可用，可自行使用与上表哈希一致的留存原包。
+大体积上游原包单独存放于 Release 附件中，不包含在代码或工具包 ZIP 内。没有上传原厂 OPPO 分区、个人数据、诊断日志或预授权调试镜像。第三方资源保留各自的原始许可，详见[许可与署名](../NOTICE.md)。
