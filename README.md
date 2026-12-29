@@ -2,14 +2,14 @@
 
 在一台已解锁的 OPPO A7x 上，基于 PHH AOSP 11 v300.l 适配了厂商硬件清单和 Mali-G72 图形驱动。实机进入 Launcher3 桌面，主动重启后仍能解锁、滑动和打开设置。文件级加密保持开启。
 
-**[下载 v1.0.1 工具包](https://github.com/IKUNHEIHIE/oppo-a7x-pbbm00-aosp11/releases/download/v1.0.1/A7x-PBBM00-v1.0.1.zip)** · [完整刷机教程](docs/INSTALL.md) · [卡开机与故障排查](docs/DIAGNOSIS.md) · [资源、哈希与重建方法](docs/RESOURCES.md)
+**[下载 v1.0.2 预制镜像包](https://github.com/IKUNHEIHIE/oppo-a7x-pbbm00-aosp11/releases/download/v1.0.2/A7x-PBBM00-Android11-v1.0.2.zip)** · [SHA-256 校验清单](https://github.com/IKUNHEIHIE/oppo-a7x-pbbm00-aosp11/releases/download/v1.0.2/SHA256SUMS.txt) · [完整刷机教程](docs/INSTALL.md) · [卡开机与故障排查](docs/DIAGNOSIS.md) · [资源与重建方法](docs/RESOURCES.md)
 
-**上游失效时仍可制作系统。** [本仓库的 v1.0.1 Release](https://github.com/IKUNHEIHIE/oppo-a7x-pbbm00-aosp11/releases/tag/v1.0.1) 单独保存了 [PHH v300.l 原包](https://github.com/IKUNHEIHIE/oppo-a7x-pbbm00-aosp11/releases/download/v1.0.1/system-roar-arm64-ab-vanilla.img.xz)、源码版本清单和上游补丁。`python prepare.py --download` 会在上游下载或校验失败时改用备份。只用本仓库可运行 `python prepare.py --mirror`。两条路径校验相同的 SHA-256，生成的系统与 v1.0.0 一致。
+**直接使用成品。** 在电脑上完整解压 [v1.0.2 发布附件](https://github.com/IKUNHEIHIE/oppo-a7x-pbbm00-aosp11/releases/tag/v1.0.2) 中的 `A7x-PBBM00-Android11-v1.0.2.zip`。里面已经有适配好的 `out/pbbm00-system.img`、空白数据镜像、检查与刷写脚本、教程和许可说明。无需另下 PHH 原包或制作镜像。GitHub 自动生成的 Source code 压缩包不含系统镜像。
 
-计划离线使用时，请同时保存工具包、原包和 [SHA256SUMS.txt](https://github.com/IKUNHEIHIE/oppo-a7x-pbbm00-aosp11/releases/download/v1.0.1/SHA256SUMS.txt)，并提前准备 Python 和 Platform-Tools。**不要直接刷入 PHH 原包或上游 patches.zip**，请按[离线步骤](docs/INSTALL.md)生成适配镜像。
+如需自己制作或审查，仍可使用 [v1.0.1 工具包和上游备份](https://github.com/IKUNHEIHIE/oppo-a7x-pbbm00-aosp11/releases/tag/v1.0.1)。两个版本的公开系统镜像内容相同。
 
 > [!CAUTION]
-> 仅供已有回退方案的备用机实验。安装会覆盖 `system`、清空 `userdata`，包括内部存储的相册、应用、聊天记录和本机验证器。没有备份、无法确认机型或未解锁就停在这里。保留原厂启动链，刷入本项目后不要重新锁定引导加载程序。
+> ZIP 只供电脑解压，不能在 Recovery 里安装。仅供已有回退方案的备用机实验。安装会覆盖 `system`、清空 `userdata`，包括内部存储的相册、应用、聊天记录和本机验证器。没有备份、无法确认机型或未解锁就停在这里。保留原厂启动链，刷入本项目后不要重新锁定引导加载程序。
 
 ## 先确认是不是同一台机器
 
@@ -28,14 +28,14 @@
 | 版本 | 结果 |
 | --- | --- |
 | 本机诊断版 | 一台真机完成首次开机和一次正常重启，检测到 Mali-G72 MP3、SELinux Enforcing、文件加密和用户解锁。调试连接有过间歇断开。 |
-| v1.0.1 社区公开版 | 从原包重新制作，保留关键适配，去掉专用 ADB 公钥、早期调试服务和强制 USB 配置。两次独立重建结果一致，已做文件系统、补丁还原和模拟刷写检查。**尚未在真机重新刷入公开版。** |
+| v1.0.0 至 v1.0.2 社区公开版 | 从原包重新制作，保留关键适配，去掉专用 ADB 公钥、早期调试服务和强制 USB 配置。两次独立重建结果一致，已做文件系统、补丁还原和模拟刷写检查。**尚未在真机重新刷入公开版。** |
 
 **未覆盖的功能**包括通话、蜂窝数据、相机、Wi-Fi、蓝牙、指纹、GPS、充电、休眠和长期稳定性。人脸数据目录曾出现权限错误。此系统使用旧版 userdebug/test-keys，安全补丁较早，请避免用于支付、重要账户或保存敏感资料。
 
 ## 怎么用
 
 1. 先看[安装前检查与回退准备](docs/INSTALL.md)，确认已解锁、有备份、能回 Fastboot。
-2. 下载上方 ZIP 并解压。它带有补丁、空白数据镜像、脚本和文档。Windows 电脑装好 64 位 Python 3.11 或更新版本后，在工具包根目录运行 `python prepare.py --download`。这步只在电脑上工作。可改用[离线原包](docs/RESOURCES.md)。
+2. 下载预制镜像包，核对校验值并完整解压。Windows 电脑装好 64 位 Python 3.11 或更新版本后，在解压目录运行 `python prepare.py --verify`。这个命令只校验现成文件，不制作系统，不连接手机。
 3. 按[完整教程](docs/INSTALL.md)用官方 Platform-Tools 做只读检查，核对全部结果后再决定是否清空安装。不要单独刷入 PHH 原包、补丁文件或空白镜像。
 
 ## 三个少走弯路的结论

@@ -12,23 +12,27 @@
 - **先准备回退路线。** 核实有该机型、地区和版本可用的原厂完整恢复方案，或已确认 OPPO 服务网点可处理。先确认能进入原厂 Recovery 及再次返回 Fastboot。仓库不提供原厂救砖包。若没有可靠退路，到此停止。
 - 电量建议在 60% 以上，用可靠的数据线直连电脑，关闭休眠，暂时断开其他手机。电脑留出至少 5 GiB 可用空间，使用 NTFS 等支持大文件的本地目录。
 
-## 2. 准备工具包和系统
+## 2. 下载成品并校验
+
+本节默认使用 v1.0.2 预制镜像包。它和 v1.0.1 工具生成的公开镜像逐字节一致，已经装好这版的读者无需重刷。ZIP 只能在电脑上解压。**不要将 ZIP 交给 Recovery，也不要把它当成 fastboot 的输入文件。**
 
 1. 安装 [64 位 Python 3.11 或更新版本](https://www.python.org/downloads/)，Windows 安装时启用 PATH。无需 pip、WSL 或 Android 源码。
 2. 从 [Google Platform-Tools 下载页](https://developer.android.com/tools/releases/platform-tools) 获取 Windows ZIP。解压得到含 `fastboot.exe` 和 `adb.exe` 的 `platform-tools` 文件夹。保留同目录 DLL。驱动异常时参考 [Android OEM USB 驱动说明](https://developer.android.com/studio/run/oem-usb)。
-3. 下载 [v1.0.1 Release](https://github.com/IKUNHEIHIE/oppo-a7x-pbbm00-aosp11/releases/tag/v1.0.1) 中的 `A7x-PBBM00-v1.0.1.zip` 和 `SHA256SUMS.txt`，在下载目录打开 PowerShell。
+3. 在 [v1.0.2 发布页](https://github.com/IKUNHEIHIE/oppo-a7x-pbbm00-aosp11/releases/tag/v1.0.2) 下载 [A7x-PBBM00-Android11-v1.0.2.zip](https://github.com/IKUNHEIHIE/oppo-a7x-pbbm00-aosp11/releases/download/v1.0.2/A7x-PBBM00-Android11-v1.0.2.zip) 和同一页的 [SHA256SUMS.txt](https://github.com/IKUNHEIHIE/oppo-a7x-pbbm00-aosp11/releases/download/v1.0.2/SHA256SUMS.txt)。不要选 Source code。在下载目录打开 PowerShell。
 
 ```powershell
-Get-FileHash .\A7x-PBBM00-v1.0.1.zip -Algorithm SHA256
+Get-FileHash .\A7x-PBBM00-Android11-v1.0.2.zip -Algorithm SHA256
 Get-Content .\SHA256SUMS.txt
 ```
 
-逐字符对比 `A7x-PBBM00-v1.0.1.zip` 对应行的 SHA-256，忽略大小写。`patches.zip` 是上游源码补丁，安装时用不到。校验不符就停止。解压工具包后把 `platform-tools` 文件夹放在 `prepare.py` 旁边，目录应当像这样。
+逐字符对比 ZIP 对应行的 SHA-256，忽略大小写。校验不符就停止。完整解压到独立空目录，保留子文件夹结构。在解压后的目录找到 `prepare.py`，把 `platform-tools` 文件夹放在它旁边。下列是关键文件。
 
 ```text
-A7x-PBBM00-v1.0.1/
+A7x-PBBM00-Android11-v1.0.2/
   prepare.py
   flash.py
+  out/
+    pbbm00-system.img
   assets/
     pbbm00.delta.xz
     userdata-blank.img
@@ -44,12 +48,19 @@ A7x-PBBM00-v1.0.1/
 python --version
 .\platform-tools\fastboot.exe --version
 .\platform-tools\adb.exe version
-python .\prepare.py --download
+python .\prepare.py --verify
 ```
 
-最后一条优先从 PHH 的 v300.l Release 下载约 465 MiB 的原包。上游不可用、下载中断或校验失败时，工具丢弃该文件，再从本仓库下载一次，重新检查长度和 SHA-256。两处都失败时停止，不生成可刷文件。整个过程只在电脑上进行，临时原包随任务结束清理。
+最后一条只检查已经解压的两个镜像。看到两行 `OK` 后，**直接进入第 3 节**，不需要下载原包或运行制作命令。缺少 `out/pbbm00-system.img` 时先核对是否下载了上方指定附件、是否完整解压。`.img` 是 Android sparse 格式，保留原样即可。
 
-**只使用本仓库备份**时，将最后一条命令替换为 `python .\prepare.py --mirror`。此选项从 v1.0.1 开始提供。
+<details>
+<summary>可选路线：使用轻量工具包，自行制作相同镜像</summary>
+
+仅在需要自己制作时，另取 [v1.0.1 工具包](https://github.com/IKUNHEIHIE/oppo-a7x-pbbm00-aosp11/releases/download/v1.0.1/A7x-PBBM00-v1.0.1.zip)，按 [v1.0.1 对应校验清单](https://github.com/IKUNHEIHIE/oppo-a7x-pbbm00-aosp11/releases/download/v1.0.1/SHA256SUMS.txt) 核对后解压到空目录。同样准备 Platform-Tools。在该工具目录运行 `python .\prepare.py --download`。
+
+该命令优先从 PHH 的 v300.l Release 下载约 465 MiB 的原包。上游不可用、下载中断或校验失败时，工具丢弃该文件，再从本仓库下载一次，重新检查长度和 SHA-256。两处都失败时停止，不生成可刷文件。整个过程只在电脑上进行，临时原包随任务结束清理。
+
+**只使用本仓库备份**时，将 `--download` 替换为 `--mirror`。此选项从 v1.0.1 开始提供。
 
 **完全离线制作**时，提前下载[本仓库原包备份](https://github.com/IKUNHEIHIE/oppo-a7x-pbbm00-aosp11/releases/download/v1.0.1/system-roar-arm64-ab-vanilla.img.xz)或 [PHH 原始文件](https://github.com/phhusson/treble_experimentations/releases/download/v300.l/system-roar-arm64-ab-vanilla.img.xz)。保留完整文件名，放到 `prepare.py` 旁边，不要解压。确认已安装 Python，已准备好 Platform-Tools。用以下两条命令替代 `--download`，第一条输出应与 `SHA256SUMS.txt` 中原包对应行一致。此方法也适用于旧版 v1.0.0 工具包。
 
@@ -64,7 +75,9 @@ python .\prepare.py --source .\system-roar-arm64-ab-vanilla.img.xz
 python .\prepare.py --verify
 ```
 
-预期出现两行 `OK`。`out\pbbm00-system.img` 为 2,282,325,564 字节，另一个是 541,292 字节的 `assets\userdata-blank.img`。核对[完整哈希表](RESOURCES.md)。`.delta.xz`、PHH 原包和空白数据镜像均不能作为系统镜像直接刷入。
+</details>
+
+两条路线都应得到相同的两个文件。`out\pbbm00-system.img` 为 2,282,325,564 字节，另一个是 541,292 字节的 `assets\userdata-blank.img`。核对[完整哈希表](RESOURCES.md)。`.delta.xz`、PHH 原包和空白数据镜像均不能作为系统镜像直接刷入。
 
 ## 3. 进入 Fastboot 并只读核对
 

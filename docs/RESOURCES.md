@@ -2,6 +2,17 @@
 
 [返回首页](../README.md) · [刷机流程](INSTALL.md) · [故障分析](DIAGNOSIS.md)
 
+## v1.0.2 成品镜像包
+
+在 [预制版发布页](https://github.com/IKUNHEIHIE/oppo-a7x-pbbm00-aosp11/releases/tag/v1.0.2) 选 [A7x-PBBM00-Android11-v1.0.2.zip](https://github.com/IKUNHEIHIE/oppo-a7x-pbbm00-aosp11/releases/download/v1.0.2/A7x-PBBM00-Android11-v1.0.2.zip) 和本版 [SHA256SUMS.txt](https://github.com/IKUNHEIHIE/oppo-a7x-pbbm00-aosp11/releases/download/v1.0.2/SHA256SUMS.txt)。先核对 ZIP，再解压。压缩包里已有两份镜像，保留其位置，执行 `python prepare.py --verify` 后按[安装教程](INSTALL.md)核对设备。无需下面的 PHH 原包、源码清单或上游补丁。
+
+| 路径 | 文件大小（字节） | 用途 |
+| --- | ---: | --- |
+| `out/pbbm00-system.img` | 2,282,325,564 | 已适配的 Android 11 公开版 system，Fastboot 使用的 sparse 文件 |
+| `assets/userdata-blank.img` | 541,292 | 仅在清空安装时用于样机对应容量的 userdata 分区 |
+
+两份文件的 SHA-256 与下方 v1.0.1 表中对应项完全相同。v1.0.2 只改变交付方式与文档，不改变系统、刷写逻辑或数据分区布局。已有可用系统无需重复安装。**Source code 自动生成的 ZIP 不含成品镜像。**
+
 ## v1.0.1 的输入与输出
 
 本版将 PHH v300.l 的三个上游文件原样存入 [GitHub Releases](https://github.com/IKUNHEIHIE/oppo-a7x-pbbm00-aosp11/releases/tag/v1.0.1)。工具包、原包及两份参考资料的发布校验值见 [SHA256SUMS.txt](https://github.com/IKUNHEIHIE/oppo-a7x-pbbm00-aosp11/releases/download/v1.0.1/SHA256SUMS.txt)。**从预编译 GSI 复现只需工具包和原包**。`manifest.xml` 与 `patches.zip` 供源码审阅，不能直接交给 fastboot 或 Recovery。
