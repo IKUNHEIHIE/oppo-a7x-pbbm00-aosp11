@@ -7,7 +7,7 @@ title: "[PBBM00] "
 请先删除序列号、IMEI、MAC、账号、密钥、电脑用户名及其他私人信息。不要上传完整日志、分区备份或密钥文件。
 
 - 机型与原厂版本
-- 工具包版本、电脑系统、Python 和 Platform-Tools 版本
+- 版本分支（GApps 或 Vanilla）、发布版本、电脑系统、Python 和 Platform-Tools 版本
 - system 和 userdata 容量（十六进制）
 - 原包及生成镜像 SHA-256 是否相符
 - 当前阶段（制作、只读检查、写入、开机、再次重启或硬件测试）

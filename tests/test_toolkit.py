@@ -88,6 +88,10 @@ class GuardTests(unittest.TestCase):
         self.verify.side_effect = [None, ValueError("changed bytes")]
         self.reject()
 
+    def test_different_valid_edition_after_confirmation_stops_before_writing(self):
+        self.verify.side_effect = ["GApps v1.1.0", "Vanilla v1.0.2"]
+        self.reject()
+
     def test_failed_command_stops_all_later_writes(self):
         for step in (1, 2, 3):
             self.confirm = [flash.BASE, "ERASE " + SERIAL]

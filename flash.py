@@ -48,13 +48,13 @@ def write(fb, serial, *args):
 
 
 def run(fb, serial, install):
-    verify()
+    edition = verify()
     guard(fb, serial)
     if not install:
         print("只读检查完成。仍需人工核对型号与底包。")
         return
-    print("危险：将覆盖 system 并永久清空 userdata（含相册和内部存储）。")
-    print("仅限已备份、有回退方案的 PBBM00。公开版未重新上机。")
+    print(f"危险：将安装 {edition} 并永久清空 userdata（含相册和内部存储）。")
+    print("仅限已备份、有回退方案的 PBBM00。请确认系统版本符合预期。")
     if not sys.stdin.isatty():
         raise ValueError("安装只允许交互式终端")
     if input("请输入从原机记录的完整 ColorOS 版本号，其他输入取消：").strip() != BASE:
@@ -63,7 +63,8 @@ def run(fb, serial, install):
     if input(f"确认清空该手机请输入 {expected}，其他输入取消：").strip() != expected:
         raise ValueError("已取消")
     # Recheck the exact image bytes and target after the interactive delay.
-    verify()
+    if verify() != edition:
+        raise ValueError("确认期间系统版本发生变化，未写入手机")
     guard(fb, serial)
     write(fb, serial, "flash", "system", str(SYSTEM))
     guard(fb, serial)

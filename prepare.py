@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) IKUNHEIHIE and contributors
-"""Reconstruct a single pinned public GSI locally. Does not contact a phone."""
+"""离线校验 Vanilla / GApps 成品，或从原包还原 Vanilla。不会访问手机。"""
 import argparse
 import hashlib
 from http.client import HTTPException
@@ -26,6 +26,7 @@ ARCHIVE_ID = (487760608, "6d6b0e0202f8252ac74eadf2fc3c3bdce66ec484471b3140e2c99c
 SOURCE_ID = (1569591708, "35e444e02ff8e0b84dcb1ff1974a8ddd0bad79d69afb2cd47543d7e7028581d4")
 PATCH_ID = (92652, "6679d789a6cfa36921475909785576e733c201fa3fdef870c2089c1dc299e53f")
 SYSTEM_ID = (2282325564, "814a89d19d40e7c28dcc1359aed5ec405a1add66ec87fc28694ac63d1cd72412")
+GAPPS_ID = (3020752016, "2dc5df85a07cf50034b6d67577423ec76d77f9b0b0f8616f2253bd2d7528ec99")
 DATA_ID = (541292, "5bdb124a5d05edbeaf6a70daf9198cbbb7a7468ccbd392eee1e87bb92677f0b5")
 
 
@@ -48,8 +49,19 @@ def check_image(path, identity, blocks):
 
 
 def verify():
-    check_image(SYSTEM, SYSTEM_ID, 655360)
+    # Length selects a candidate only. Verify its exact digest and expanded size.
+    size = SYSTEM.stat().st_size
+    if size == GAPPS_ID[0]:
+        edition = "GApps v1.1.0"
+        check_image(SYSTEM, GAPPS_ID, 819200)
+    elif size == SYSTEM_ID[0]:
+        edition = "Vanilla v1.0.2"
+        check_image(SYSTEM, SYSTEM_ID, 655360)
+    else:
+        raise ValueError("系统镜像长度不符合这两个版本，请重新解压完整成品包")
     check_image(DATA, DATA_ID, 0x1b8abfbe00 // 4096)
+    print(f"已校验系统版本：{edition}", flush=True)
+    return edition
 
 
 def apply_delta(original, plan, output, expected_size):
@@ -116,8 +128,9 @@ def prepare(archive, mirror_only=False):
     check(PATCH, PATCH_ID)
     check_image(DATA, DATA_ID, 0x1b8abfbe00 // 4096)
     if SYSTEM.exists():
-        verify()
-        print("已存在相同的公开版镜像，不覆盖。")
+        if verify() != "Vanilla v1.0.2":
+            raise ValueError("当前目录已有 GApps 镜像，请在独立目录制作 Vanilla 版。")
+        print("已存在相同的 Vanilla 镜像，不覆盖。")
         return
     OUT.mkdir(exist_ok=True)
     if shutil.disk_usage(OUT).free < 5 * 1024**3:
@@ -152,9 +165,9 @@ def prepare(archive, mirror_only=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group(required=True)
-    group.add_argument("--download", action="store_true", help="优先从 PHH 下载，失败时尝试本仓库备份")
-    group.add_argument("--mirror", action="store_true", help="直接从本仓库 v1.0.1 Release 下载原包")
-    group.add_argument("--source", type=Path, help="使用已下载的原版 .img.xz")
+    group.add_argument("--download", action="store_true", help="制作 Vanilla，优先从 PHH 下载，失败时尝试本仓库备份")
+    group.add_argument("--mirror", action="store_true", help="制作 Vanilla，使用本仓库 v1.0.1 原包备份")
+    group.add_argument("--source", type=Path, help="制作 Vanilla，使用已下载的原版 .img.xz")
     group.add_argument("--verify", action="store_true", help="只检查已生成的两份镜像")
     args = parser.parse_args()
     try:
